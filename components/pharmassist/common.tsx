@@ -60,7 +60,7 @@ export function EmptyState({ title, description, icon }: { title: string; descri
 export function formatDateTime(value: string) {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value
-  return new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(date)
+  return new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }).format(date)
 }
 
 export function getPatientName(patients: { id: string; name: string }[], id: string) {
