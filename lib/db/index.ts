@@ -17,7 +17,7 @@ function getConnectionString() {
   }
 }
 
-const pool = globalForDatabase.pharmassistPool ?? new Pool({
+export const pool = globalForDatabase.pharmassistPool ?? new Pool({
   connectionString: getConnectionString(),
   max: 8,
   idleTimeoutMillis: 30_000,
