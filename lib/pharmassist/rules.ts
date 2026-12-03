@@ -29,18 +29,18 @@ export function findCatalogMedicine(name: string) {
 }
 
 function parseMg(value: string) {
-  const match = value.match(/([0-9]+(?:\.[0-9]+)?)\s*mg/i)
+  const match = value.trim().match(/^([0-9]+(?:\.[0-9]+)?)\s*mg$/i)
   return match ? Number(match[1]) : null
 }
 
 function frequencyPerDay(value: string) {
-  const text = value.toLowerCase()
-  const times = text.match(/(\d+)\s*(?:times|x)\s*(?:daily|a day|per day)?/)
+  const text = value.trim().toLowerCase()
+  if (/^(once daily|daily|every day|qd)$/.test(text)) return 1
+  if (/^(twice daily|two times daily|bid)$/.test(text)) return 2
+  if (/^(three times daily|tid)$/.test(text)) return 3
+  const times = text.match(/^(\d+)\s*(?:times|x)\s*(?:daily|a day|per day)$/)
   if (times) return Number(times[1])
-  if (/three times|3 times|tid/.test(text)) return 3
-  if (/twice|two times|bid/.test(text)) return 2
-  if (/once|daily|every day|qd/.test(text)) return 1
-  const hours = text.match(/every\s+(\d+)\s+hours?/)
+  const hours = text.match(/^every\s+(\d+)\s+hours?$/)
   if (hours && Number(hours[1]) > 0) return Math.ceil(24 / Number(hours[1]))
   return null
 }
@@ -119,6 +119,7 @@ export function evaluatePrescription(prescription: Prescription, patient: Patien
 
   const doseIssues: string[] = []
   let unknownMedicine = false
+  let unparseableDose = false
   for (const medicine of medicines) {
     const catalogItem = findCatalogMedicine(medicine.name)
     if (!catalogItem) {
@@ -127,27 +128,26 @@ export function evaluatePrescription(prescription: Prescription, patient: Patien
     }
     const amount = parseMg(medicine.strength)
     const count = frequencyPerDay(medicine.frequency)
-    const units = Number(medicine.dosage.match(/^([0-9]+(?:\\.[0-9]+)?)/)?.[1] ?? 1)
-    const dailyAmount = amount !== null && count !== null ? amount * count * units : null
+    const unitsMatch = medicine.dosage.trim().match(/^([0-9]+(?:\.[0-9]+)?)\s*(?:tablet|tablets|capsule|capsules)$/i)
+    const units = unitsMatch ? Number(unitsMatch[1]) : null
+    if (amount === null || count === null || units === null || amount <= 0 || count <= 0 || units <= 0) unparseableDose = true
+    const dailyAmount = amount !== null && count !== null && units !== null ? amount * count * units : null
     if (dailyAmount !== null && dailyAmount > catalogItem.maxDailyMg) {
       doseIssues.push(`${medicine.name}: ${dailyAmount} mg/day exceeds the configured ${catalogItem.maxDailyMg} mg/day demo limit.`)
     }
   }
-  if (unknownMedicine) {
-    checks.push({
-      code: 'catalog', label: 'Medication safety rules',
-      status: resolutions.has('catalog') ? 'resolved' : 'warning',
-      detail: 'At least one medicine is not in the configured demo catalog. Verify the product and applicable safety limits manually.',
-      canResolve: true,
-    })
-  } else {
-    checks.push({
-      code: 'catalog', label: 'Medication safety rules',
-      status: doseIssues.length ? (resolutions.has('catalog') ? 'resolved' : 'critical') : 'pass',
-      detail: doseIssues.length ? doseIssues.join(' ') : 'All medicines matched the configurable demo catalog and are within its sample daily dose limits.',
-      canResolve: doseIssues.length > 0,
-    })
-  }
+  const catalogNeedsReview = unknownMedicine || unparseableDose || doseIssues.length > 0
+  checks.push({
+    code: 'catalog', label: 'Medication safety rules',
+    status: catalogNeedsReview ? (resolutions.has('catalog') ? 'resolved' : doseIssues.length ? 'critical' : 'warning') : 'pass',
+    detail: [
+      ...doseIssues,
+      ...(unknownMedicine ? ['At least one medicine is not in the demo catalog.'] : []),
+      ...(unparseableDose ? ['At least one dose or frequency could not be checked automatically.'] : []),
+      ...(catalogNeedsReview ? ['Professional review is required.'] : ['All medicines matched the configurable demo catalog and are within its sample daily dose limits.']),
+    ].join(' '),
+    canResolve: catalogNeedsReview,
+  })
 
   checks.push({
     code: 'authorization',

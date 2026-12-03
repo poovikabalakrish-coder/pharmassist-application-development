@@ -9,6 +9,7 @@ import { EmptyState, PageTitle, StatusBadge, formatDateTime, getPatientName } fr
 export function VerificationView({
   state,
   role,
+  name,
   saving,
   onNavigatePatients,
   onResolveAlert,
@@ -20,6 +21,7 @@ export function VerificationView({
 }: {
   state: AppState
   role: Role
+  name: string
   saving: boolean
   onNavigatePatients: (patientId: string) => void
   onResolveAlert: (prescriptionId: string, alertCode: string, note: string) => void
@@ -49,7 +51,7 @@ export function VerificationView({
 
   return (
     <div className="pa-content-stack">
-      <PageTitle eyebrow="VERIFY · CLINICAL SAFETY CHECKS" title="Medication verification" description="Review the patient, configured interaction rules, dose limits, completeness, and order authorization." action={<div className="pa-reviewer-chip"><div className="pa-avatar">{role === 'Doctor' ? 'AP' : role === 'Pharmacist' ? 'NW' : 'MC'}</div><span><strong>{role === 'Doctor' ? 'Dr. Amina Patel' : role === 'Pharmacist' ? 'Noah Williams' : 'Maya Chen'}</strong><small>Reviewing as {role}</small></span></div>} />
+      <PageTitle eyebrow="VERIFY · CLINICAL SAFETY CHECKS" title="Medication verification" description="Review the patient, configured interaction rules, dose limits, completeness, and order authorization." action={<div className="pa-reviewer-chip"><div className="pa-avatar">{name.slice(0, 2).toUpperCase()}</div><span><strong>{name}</strong><small>Reviewing as {role}</small></span></div>} />
       {!isAuthorized ? <div className="pa-inline-notice notice-amber"><ShieldAlert /><span>Review and approval actions are available to Doctor and Pharmacist demo roles.</span></div> : null}
       <div className="pa-verification-layout">
         <section className="pa-panel pa-review-queue" aria-labelledby="review-queue-title">

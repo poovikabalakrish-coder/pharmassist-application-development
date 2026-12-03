@@ -12,6 +12,7 @@ function blankMedicine(): MedicationOrder {
 export function PrescriptionsView({
   state,
   role,
+  name,
   saving,
   onCreate,
   onOpenRecognition,
@@ -19,8 +20,9 @@ export function PrescriptionsView({
 }: {
   state: AppState
   role: Role
+  name: string
   saving: boolean
-  onCreate: (input: { patientId: string; medicines: MedicationOrder[]; note: string }, status: PrescriptionStatus) => void
+  onCreate: (input: { patientId: string; medicines: MedicationOrder[]; note: string }, status: PrescriptionStatus) => Promise<boolean>
   onOpenRecognition: () => void
   onOpenVerification: () => void
 }) {
@@ -46,23 +48,21 @@ export function PrescriptionsView({
     setNote('')
   }
 
-  function submit(status: PrescriptionStatus, event: FormEvent<HTMLFormElement>) {
+  async function submit(status: PrescriptionStatus, event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!isDoctor || !patientId) return
-    onCreate({ patientId, medicines, note }, status)
-    resetForm()
+    if (await onCreate({ patientId, medicines, note }, status)) resetForm()
   }
 
-  function saveDraft() {
+  async function saveDraft() {
     if (!isDoctor || !patientId) return
-    onCreate({ patientId, medicines, note }, 'Draft')
-    resetForm()
+    if (await onCreate({ patientId, medicines, note }, 'Draft')) resetForm()
   }
 
   return (
     <div className="pa-content-stack">
       <PageTitle eyebrow="PRESCRIBE · DIGITAL ORDER" title="Prescriptions" description="Create a structured medication order or follow its progress through the verification and fulfillment stages." action={<button type="button" className="pa-button pa-button-primary" disabled={!isDoctor} onClick={() => setShowForm((value) => !value)}><FilePlus2 /> New prescription</button>} />
-      {!isDoctor ? <div className="pa-inline-notice notice-blue">Prescription creation is available in the Doctor demo role. Use the role selector above to switch roles.</div> : null}
+      {!isDoctor ? <div className="pa-inline-notice notice-blue">Prescription creation is available to approved doctors.</div> : null}
       <div className="pa-prescription-shortcuts">
         <button type="button" className="pa-shortcut-card" onClick={() => setShowForm(true)} disabled={!isDoctor}><div className="pa-shortcut-icon shortcut-blue"><FilePlus2 /></div><div><strong>Digital prescription</strong><span>Enter structured medication details</span></div><ArrowRight /></button>
         <button type="button" className="pa-shortcut-card" onClick={onOpenRecognition}><div className="pa-shortcut-icon shortcut-teal"><Search /></div><div><strong>Handwritten image</strong><span>Upload and review demo extraction</span></div><ArrowRight /></button>
@@ -74,7 +74,7 @@ export function PrescriptionsView({
           <form onSubmit={(event) => submit('Awaiting Verification', event)}>
             <div className="pa-field-row pa-field-row-three">
               <label className="pa-field"><span>Patient <b>*</b></span><select required value={patientId} onChange={(event) => setPatientId(event.target.value)}><option value="">Select a patient</option>{state.patients.map((patient) => <option key={patient.id} value={patient.id}>{patient.name} · {patient.id}</option>)}</select></label>
-              <label className="pa-field"><span>Prescribing professional</span><input value={role === 'Doctor' ? 'Dr. Amina Patel' : ''} disabled /></label>
+              <label className="pa-field"><span>Prescribing professional</span><input value={role === 'Doctor' ? name : ''} disabled /></label>
               <label className="pa-field"><span>Order date</span><input value={new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(new Date())} disabled /></label>
             </div>
             <div className="pa-form-subheading"><div><strong>Medication details</strong><span>Enter each medicine as a separate order line.</span></div><button type="button" className="pa-button pa-button-light pa-button-small" onClick={() => setMedicines((items) => [...items, blankMedicine()])}><Plus /> Add medicine</button></div>

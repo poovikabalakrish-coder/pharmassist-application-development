@@ -31,7 +31,7 @@ export function RecognitionView({
   state: AppState
   role: Role
   saving: boolean
-  onCreate: (input: { patientId: string; medicines: MedicationOrder[]; note: string }, status: PrescriptionStatus) => void
+  onCreate: (input: { patientId: string; medicines: MedicationOrder[]; note: string }, status: PrescriptionStatus) => Promise<boolean>
 }) {
   const fileInput = useRef<HTMLInputElement>(null)
   const [file, setFile] = useState<File | null>(null)
@@ -74,7 +74,7 @@ export function RecognitionView({
     setProcessing(false)
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!isDoctor || !fields) return
     const medicine: MedicationOrder = {
@@ -83,10 +83,11 @@ export function RecognitionView({
       frequency: fields.frequency.trim(), duration: fields.duration.trim(), route: fields.route,
       instructions: fields.instructions.trim(),
     }
-    onCreate({ patientId: fields.patientId, medicines: [medicine], note: 'Handwritten image demo: sample fields were manually confirmed by the prescribing professional.' }, 'Awaiting Verification')
-    setFields(null)
-    setFile(null)
-    setError('')
+    if (await onCreate({ patientId: fields.patientId, medicines: [medicine], note: 'Handwritten image demo: sample fields were manually confirmed by the prescribing professional.' }, 'Awaiting Verification')) {
+      setFields(null)
+      setFile(null)
+      setError('')
+    }
   }
 
   function update(field: keyof ExtractedFields, value: string) {
@@ -97,7 +98,7 @@ export function RecognitionView({
     <div className="pa-content-stack">
       <PageTitle eyebrow="PRESCRIBE · IMAGE ASSIST" title="AI prescription recognition" description="Upload an image, review a clearly labeled demo sample, and confirm every field before the doctor submits it." />
       <div className="pa-inline-notice notice-amber"><ShieldAlert aria-hidden="true" /><div><strong>Demo extraction mode · no OCR service is configured.</strong><span>The uploaded image is only previewed locally. Sample values are not read from the image and must be checked or corrected by a doctor.</span></div></div>
-      {!isDoctor ? <div className="pa-inline-notice notice-blue">Only the Doctor demo role can confirm extracted fields and submit an order.</div> : null}
+      {!isDoctor ? <div className="pa-inline-notice notice-blue">Only approved doctors can confirm extracted fields and submit an order.</div> : null}
       <div className="pa-recognition-grid">
         <section className="pa-panel pa-upload-panel" aria-labelledby="upload-title">
           <div className="pa-panel-heading"><div><div className="pa-eyebrow">STEP 01 · IMAGE INPUT</div><h2 id="upload-title">Handwritten prescription</h2></div><span className="pa-file-limit">Image · max 8 MB</span></div>

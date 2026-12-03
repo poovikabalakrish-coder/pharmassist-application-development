@@ -10,10 +10,12 @@ import { PageTitle, StatusBadge, formatDateTime, getPatientName } from './common
 export function DashboardView({
   state,
   role,
+  name,
   onNavigate,
 }: {
   state: AppState
   role: Role
+  name: string
   onNavigate: (section: Section) => void
 }) {
   const awaiting = state.prescriptions.filter((item) => ['Awaiting Verification', 'Flagged for Review'].includes(item.status)).length
@@ -43,7 +45,7 @@ export function DashboardView({
 
   return (
     <div className="pa-content-stack">
-      <PageTitle eyebrow="CLINICAL WORKSPACE" title={`Good morning, ${role === 'Doctor' ? 'Amina' : role === 'Pharmacist' ? 'Noah' : 'Maya'}`} description="A safer medication journey, from the first order to the bedside." action={<span className="pa-live-indicator"><span /> Demo data synced</span>} />
+      <PageTitle eyebrow="CLINICAL WORKSPACE" title={`Welcome, ${name}`} description="A safer medication journey, from the first order to the bedside." action={<span className="pa-live-indicator"><span /> Demo data synced</span>} />
       <div className="pa-hero-banner">
         <div className="pa-hero-icon"><ShieldCheck aria-hidden="true" /></div>
         <div className="pa-hero-copy"><strong>Medication safety, connected.</strong><span>Track every prescription through four verified stages. This prototype uses synthetic data and configurable demonstration rules.</span></div>

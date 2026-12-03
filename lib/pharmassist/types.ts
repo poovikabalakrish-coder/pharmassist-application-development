@@ -26,7 +26,7 @@ export type Section =
   | 'Audit Trail'
   | 'Settings'
 
-const medicationSchema = z.object({
+export const medicationSchema = z.object({
   id: z.string().min(1).max(80),
   name: z.string().max(160),
   strength: z.string().max(80),
@@ -37,7 +37,7 @@ const medicationSchema = z.object({
   instructions: z.string().max(500),
 })
 
-const patientSchema = z.object({
+export const patientSchema = z.object({
   id: z.string().min(1).max(40),
   name: z.string().min(1).max(160),
   dateOfBirth: z.string().max(40),

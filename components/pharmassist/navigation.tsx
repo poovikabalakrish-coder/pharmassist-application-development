@@ -5,7 +5,16 @@ import {
   Menu, Pill, ScanLine, Search, Settings2, ShieldCheck, Syringe, UsersRound, X,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { roles, type Role, type Section } from '@/lib/pharmassist/types'
+import type { Role, Section } from '@/lib/pharmassist/types'
+import { SignOut } from './sign-out'
+
+export function sectionAllowed(section: Section, role: Role) {
+  if (section === 'AI Prescription Recognition') return role === 'Doctor'
+  if (section === 'Medication Verification') return role === 'Doctor' || role === 'Pharmacist'
+  if (section === 'Smart Dispensing') return role === 'Pharmacist'
+  if (section === 'Administration') return role === 'Nurse'
+  return true
+}
 
 const navigation: { label: Section; icon: LucideIcon; group: string }[] = [
   { label: 'Dashboard', icon: LayoutDashboard, group: 'Workspace' },
@@ -37,14 +46,19 @@ export function AppSidebar({
   open,
   onClose,
   alertCount,
+  role,
+  name,
 }: {
   activeSection: Section
   onNavigate: (section: Section) => void
   open: boolean
   onClose: () => void
   alertCount: number
+  role: Role
+  name: string
 }) {
-  const groups = [...new Set(navigation.map((item) => item.group))]
+  const visibleNavigation = navigation.filter((item) => sectionAllowed(item.label, role))
+  const groups = [...new Set(visibleNavigation.map((item) => item.group))]
   return (
     <>
       {open ? <button type="button" className="pa-sidebar-backdrop" aria-label="Close navigation" onClick={onClose} /> : null}
@@ -59,7 +73,7 @@ export function AppSidebar({
           {groups.map((group) => (
             <div className="pa-nav-group" key={group}>
               <div className="pa-nav-label">{group}</div>
-              {navigation.filter((item) => item.group === group).map(({ label, icon: Icon }) => (
+              {visibleNavigation.filter((item) => item.group === group).map(({ label, icon: Icon }) => (
                 <button
                   className={`pa-nav-item ${activeSection === label ? 'pa-nav-item-active' : ''}`}
                   type="button"
@@ -77,7 +91,7 @@ export function AppSidebar({
         </nav>
         <div className="pa-sidebar-bottom">
           <div className="pa-sidebar-protection"><div className="pa-protection-icon"><ShieldCheck aria-hidden="true" /></div><div><strong>Closed-loop safety</strong><span>4 workflow stages connected</span></div></div>
-          <div className="pa-sidebar-user"><div className="pa-avatar pa-avatar-sidebar">PA</div><div className="pa-sidebar-user-copy"><strong>Clinical demo team</strong><span>Prototype workspace</span></div><Activity className="pa-sidebar-online" aria-label="Workspace active" /></div>
+          <div className="pa-sidebar-user"><div className="pa-avatar pa-avatar-sidebar">{name.slice(0, 2).toUpperCase()}</div><div className="pa-sidebar-user-copy"><strong>{name}</strong><span>{role}</span></div><Activity className="pa-sidebar-online" aria-label="Workspace active" /></div>
         </div>
       </aside>
     </>
@@ -87,7 +101,7 @@ export function AppSidebar({
 export function AppHeader({
   activeSection,
   role,
-  onRoleChange,
+  name,
   onMenuClick,
   searchValue,
   onSearchChange,
@@ -97,7 +111,7 @@ export function AppHeader({
 }: {
   activeSection: Section
   role: Role
-  onRoleChange: (role: Role) => void
+  name: string
   onMenuClick: () => void
   searchValue: string
   onSearchChange: (value: string) => void
@@ -118,17 +132,12 @@ export function AppHeader({
           <input aria-label="Search patients or prescriptions" placeholder="Search patient or prescription" value={searchValue} onChange={(event) => onSearchChange(event.target.value)} />
           <kbd>⌘ K</kbd>
         </form>
-        <div className="pa-role-wrap">
-          <label className="sr-only" htmlFor="demo-role">Demo role</label>
-          <select id="demo-role" aria-label="Change demo role" value={role} onChange={(event) => onRoleChange(event.target.value as Role)}>
-            {roles.map((item) => <option key={item} value={item}>{item}</option>)}
-          </select>
-        </div>
+        <SignOut />
         <button type="button" className="pa-icon-button pa-notification-button" aria-label={`${alertCount} medication alerts`} onClick={onOpenAlerts}>
           <Bell aria-hidden="true" />
           {alertCount > 0 ? <span className="pa-notification-dot" /> : null}
         </button>
-        <div className="pa-header-profile"><div className="pa-avatar">{role === 'Doctor' ? 'AP' : role === 'Pharmacist' ? 'NW' : 'MC'}</div><div><strong>{role === 'Doctor' ? 'Amina Patel' : role === 'Pharmacist' ? 'Noah Williams' : 'Maya Chen'}</strong><span>{role}</span></div></div>
+        <div className="pa-header-profile"><div className="pa-avatar">{name.slice(0, 2).toUpperCase()}</div><div><strong>{name}</strong><span>{role}</span></div></div>
       </div>
       <span className="sr-only">{page.description}</span>
     </header>
